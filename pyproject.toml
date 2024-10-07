@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "evalkit"
+version = "1.0.0"
+description = "Test your prompts like you test your code. Regression testing for LLM applications."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [
+    { name = "Marko Vidicek", email = "marko.vidicek@outlook.com" },
+]
+keywords = ["llm", "evaluation", "prompt-engineering", "testing"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "click>=8.0",
+    "pyyaml>=6.0",
+    "httpx>=0.25",
+    "pydantic>=2.0",
+    "rich>=13.0",
+    "aiofiles>=23.0",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.0"]
+anthropic = ["anthropic>=0.30"]
+similarity = ["sentence-transformers>=2.0", "numpy>=1.24"]
+server = [
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "sqlalchemy>=2.0",
+    "aiosqlite>=0.19",
+    "alembic>=1.13",
+]
+all = [
+    "openai>=1.0",
+    "anthropic>=0.30",
+    "sentence-transformers>=2.0",
+    "numpy>=1.24",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "sqlalchemy>=2.0",
+    "aiosqlite>=0.19",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.3",
+]
+
+[project.scripts]
+evalkit = "evalkit.cli.commands:cli"
+
+[project.entry-points.pytest11]
+evalkit = "evalkit.pytest_plugin"
+
+[project.urls]
+Homepage = "https://github.com/MVidicek/evalkit"
+Documentation = "https://github.com/MVidicek/evalkit#readme"
+Repository = "https://github.com/MVidicek/evalkit"
+Issues = "https://github.com/MVidicek/evalkit/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["evalkit"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
