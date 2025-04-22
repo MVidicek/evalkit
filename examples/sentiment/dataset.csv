@@ -1,0 +1,9 @@
+text,expected
+"This product is amazing, I love it!",positive
+"Terrible experience, would not recommend.",negative
+"The package arrived on time.",neutral
+"Best purchase I've ever made!",positive
+"It's okay, nothing special.",neutral
+"Completely broken, waste of money.",negative
+"The color is nice but the quality is average.",neutral
+"I'm so happy with this purchase!",positive

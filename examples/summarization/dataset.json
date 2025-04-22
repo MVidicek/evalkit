@@ -1,0 +1,20 @@
+[
+  {
+    "input": {
+      "text": "The Federal Reserve announced today that it would keep interest rates unchanged, citing ongoing uncertainty in the global economy. The decision was widely expected by market analysts. Fed Chair stated that the committee would continue to monitor economic data before making any adjustments."
+    },
+    "expected": "The Federal Reserve kept interest rates unchanged due to global economic uncertainty, as expected by analysts."
+  },
+  {
+    "input": {
+      "text": "A new study published in Nature found that regular exercise can reduce the risk of heart disease by up to 30%. Researchers followed 50,000 participants over a period of 10 years. The findings suggest that even moderate physical activity, such as brisk walking for 30 minutes a day, provides significant health benefits."
+    },
+    "expected": "A 10-year Nature study of 50,000 people found regular exercise reduces heart disease risk by up to 30%."
+  },
+  {
+    "input": {
+      "text": "Tesla reported record quarterly revenue of $25.2 billion, beating Wall Street estimates. The electric vehicle maker delivered over 400,000 cars during the quarter. CEO Elon Musk highlighted the company's progress in autonomous driving technology and the upcoming launch of the Cybertruck."
+    },
+    "expected": "Tesla beat estimates with record $25.2B quarterly revenue and 400K+ car deliveries."
+  }
+]
