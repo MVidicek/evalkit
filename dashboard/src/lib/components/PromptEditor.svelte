@@ -4,7 +4,15 @@
 	export let placeholder = 'Enter your prompt template...';
 
 	// Highlight {variable} placeholders in the display
-	$: highlighted = value.replace(
+	// Escape HTML entities first to prevent XSS, then apply highlighting
+	function escapeHtml(text: string): string {
+		return text
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;');
+	}
+	$: highlighted = escapeHtml(value).replace(
 		/\{(\w+)\}/g,
 		'<span class="text-blue-600 font-semibold">{$1}</span>'
 	);
