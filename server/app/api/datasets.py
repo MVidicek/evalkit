@@ -6,6 +6,7 @@ import csv
 import io
 import json
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
@@ -18,11 +19,12 @@ from server.app.models.dataset import DatasetRecord
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
 
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
+
 
 class DatasetSummary(BaseModel):
     id: str
     name: str
-    path: str
     row_count: int
     created_at: datetime
 
@@ -50,20 +52,29 @@ async def upload_dataset(
     if file.filename is None:
         raise HTTPException(status_code=400, detail="No file provided")
 
-    dataset_name = name or file.filename.rsplit(".", 1)[0]
+    # Sanitize filename to prevent path traversal
+    safe_filename = Path(file.filename).name
+    if not safe_filename or safe_filename.startswith("."):
+        raise HTTPException(status_code=400, detail="Invalid filename")
+
+    dataset_name = name or safe_filename.rsplit(".", 1)[0]
     content = await file.read()
+
+    if len(content) > MAX_UPLOAD_SIZE:
+        raise HTTPException(status_code=400, detail="File too large (max 10 MB)")
+
     text = content.decode("utf-8")
 
     # Count rows based on format
     row_count = 0
-    if file.filename.endswith(".csv"):
+    if safe_filename.endswith(".csv"):
         reader = csv.DictReader(io.StringIO(text))
         row_count = sum(1 for _ in reader)
-    elif file.filename.endswith(".json"):
+    elif safe_filename.endswith(".json"):
         data = json.loads(text)
         if isinstance(data, list):
             row_count = len(data)
-    elif file.filename.endswith(".jsonl"):
+    elif safe_filename.endswith(".jsonl"):
         row_count = sum(1 for line in text.strip().split("\n") if line.strip())
     else:
         raise HTTPException(status_code=400, detail="Unsupported file format")
@@ -71,7 +82,7 @@ async def upload_dataset(
     # Save file to data directory
     data_dir = settings.data_dir / "datasets"
     data_dir.mkdir(parents=True, exist_ok=True)
-    file_path = data_dir / file.filename
+    file_path = data_dir / safe_filename
     file_path.write_text(text, encoding="utf-8")
 
     record = DatasetRecord(
@@ -80,7 +91,6 @@ async def upload_dataset(
         row_count=row_count,
     )
     db.add(record)
-    await db.commit()
     return {"id": record.id, "name": dataset_name, "row_count": str(row_count)}
 
 
