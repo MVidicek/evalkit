@@ -113,7 +113,10 @@ class PromptTemplate:
         else:
             # Auto-increment patch version
             parts = self.version.split(".")
-            parts[-1] = str(int(parts[-1]) + 1)
+            try:
+                parts[-1] = str(int(parts[-1]) + 1)
+            except ValueError:
+                parts.append("1")
             self.version = ".".join(parts)
 
         self._record_version(self.version, template)
@@ -151,6 +154,7 @@ def prompt(
 
         # Use as a function — returns the rendered string
         rendered = classify_sentiment(text="I love this!")
+        rendered = classify_sentiment("I love this!")  # positional args also work
 
         # Access the PromptTemplate object
         classify_sentiment.template  # PromptTemplate instance
@@ -158,9 +162,9 @@ def prompt(
 
     def decorator(func: Callable) -> Callable:
         prompt_name = name or func.__name__
+        sig = inspect.signature(func)
 
         # Call the function once with placeholder values to capture the template pattern
-        sig = inspect.signature(func)
         placeholders = {
             param_name: "{" + param_name + "}"
             for param_name in sig.parameters
@@ -176,8 +180,11 @@ def prompt(
         _prompt_registry[prompt_name] = pt
 
         @wraps(func)
-        def wrapper(**kwargs: Any) -> str:
-            return pt.render(**kwargs)
+        def wrapper(*args: Any, **kwargs: Any) -> str:
+            # Bind positional args to parameter names
+            bound = sig.bind(*args, **kwargs)
+            bound.apply_defaults()
+            return pt.render(**bound.arguments)
 
         # Attach the PromptTemplate object for direct access
         wrapper.template = pt  # type: ignore[attr-defined]

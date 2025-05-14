@@ -54,8 +54,11 @@ class Dataset:
                 raise ValueError(f"CSV file has no header row: {path}")
             for row in reader:
                 expected = row.pop("expected", None)
-                # Strip whitespace from keys and values
-                input_dict = {k.strip(): v.strip() for k, v in row.items()}
+                # Strip whitespace from keys and values, handle None values
+                input_dict = {
+                    k.strip(): (v.strip() if v is not None else "")
+                    for k, v in row.items()
+                }
                 examples.append(
                     Example(
                         input=input_dict,
@@ -122,6 +125,8 @@ class Dataset:
                     )
                 )
             else:
+                # Make a shallow copy to avoid mutating the caller's data
+                rec = dict(rec)
                 expected = rec.pop("expected", None)
                 examples.append(Example(input=rec, expected=expected))
         return cls(examples, name=name)
