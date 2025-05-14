@@ -30,6 +30,7 @@ class ExampleResult:
     outputs: dict[str, str]  # model_name -> generated text
     scores: dict[str, dict[str, ScorerResult]]  # model_name -> {scorer_name: ScorerResult}
     latencies_ms: dict[str, float] = field(default_factory=dict)  # model_name -> ms
+    cost: float = 0.0
 
     @property
     def avg_score(self) -> float:
@@ -162,6 +163,7 @@ class EvalResult:
 
     def _to_dict(self) -> dict[str, Any]:
         return {
+            "run_id": self.run_id,
             "prompt_name": self.prompt_name,
             "prompt_version": self.prompt_version,
             "models": self.models,
@@ -187,6 +189,7 @@ class EvalResult:
                         for model, sscores in ex.scores.items()
                     },
                     "latencies_ms": ex.latencies_ms,
+                    "cost": ex.cost,
                 }
                 for ex in self.examples
             ],

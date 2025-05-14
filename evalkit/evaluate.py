@@ -6,7 +6,7 @@ import asyncio
 import time
 import uuid
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from evalkit.cache import FileCache
 from evalkit.dataset import Dataset, Example
@@ -46,9 +46,12 @@ class EvalRunner:
         prompt: PromptTemplate | Callable,
         dataset: Dataset | str,
         scorers: list[str | Scorer],
-        models: list[str] = ("gpt-4o",),
+        models: Sequence[str] | None = None,
     ) -> EvalResult:
         """Execute an evaluation run."""
+        if models is None:
+            models = ["gpt-4o"]
+
         # Resolve prompt
         if callable(prompt) and hasattr(prompt, "prompt_template"):
             pt: PromptTemplate = prompt.prompt_template  # type: ignore[union-attr]
@@ -75,13 +78,12 @@ class EvalRunner:
 
         semaphore = asyncio.Semaphore(self.max_concurrent)
         start_time = time.perf_counter()
-        total_cost = 0.0
 
         async def process_example(example: Example) -> ExampleResult:
-            nonlocal total_cost
             outputs: dict[str, str] = {}
             scores: dict[str, dict[str, ScorerResult]] = {}
             latencies: dict[str, float] = {}
+            example_cost = 0.0
 
             for model in models:
                 # Render the prompt
@@ -100,7 +102,7 @@ class EvalRunner:
                     if cached is not None:
                         outputs[model] = cached["text"]
                         latencies[model] = cached.get("latency_ms", 0)
-                        total_cost += cached.get("cost", 0)
+                        example_cost += cached.get("cost", 0)
                         # Score the cached output
                         scores[model] = {}
                         for scorer in resolved_scorers:
@@ -119,7 +121,7 @@ class EvalRunner:
 
                 outputs[model] = response.text
                 latencies[model] = response.latency_ms
-                total_cost += response.cost
+                example_cost += response.cost
 
                 # Cache the response
                 if self._cache and cache_key:
@@ -142,6 +144,7 @@ class EvalRunner:
                 outputs=outputs,
                 scores=scores,
                 latencies_ms=latencies,
+                cost=example_cost,
             )
 
         # Run all examples concurrently
@@ -149,6 +152,7 @@ class EvalRunner:
         example_results = await asyncio.gather(*tasks)
 
         duration_ms = (time.perf_counter() - start_time) * 1000
+        total_cost = sum(ex.cost for ex in example_results)
 
         return EvalResult(
             prompt_name=pt.name,
@@ -166,7 +170,7 @@ async def evaluate(
     prompt: PromptTemplate | Callable,
     dataset: Dataset | str,
     scorers: list[str | Scorer],
-    models: list[str] = ("gpt-4o",),
+    models: Sequence[str] | None = None,
     max_concurrent: int = 5,
     cache: bool = True,
 ) -> EvalResult:
