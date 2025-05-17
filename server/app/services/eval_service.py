@@ -53,10 +53,3 @@ async def get_eval_stats(db: AsyncSession) -> dict:
         "total_examples": int(total_examples),
         "most_tested_prompt": most_tested,
     }
-
-
-async def get_recent_runs(db: AsyncSession, limit: int = 10) -> list[EvalRun]:
-    """Get the most recent evaluation runs."""
-    query = select(EvalRun).order_by(EvalRun.created_at.desc()).limit(limit)
-    result = await db.execute(query)
-    return list(result.scalars().all())

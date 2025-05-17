@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from server.app.api import datasets, evals, prompts
 from server.app.config import settings
-from server.app.db import init_db
-from server.app.services.eval_service import get_eval_stats, get_recent_runs
-from server.app.db import get_db
+from server.app.db import get_db, init_db
+from server.app.services.eval_service import get_eval_stats
 
 
 @asynccontextmanager
@@ -46,10 +46,6 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/api/stats")
-async def stats(db=None):
+async def stats(db: AsyncSession = Depends(get_db)):
     """Get dashboard overview statistics."""
-    # When called directly without DI, create a session
-    from server.app.db import async_session
-
-    async with async_session() as session:
-        return await get_eval_stats(session)
+    return await get_eval_stats(db)

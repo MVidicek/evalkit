@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime
-from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import distinct, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from server.app.db import get_db
@@ -46,7 +45,6 @@ async def list_prompts(
     db: AsyncSession = Depends(get_db),
 ) -> list[PromptSummary]:
     """List all prompts grouped by name with latest version info."""
-    # Get distinct prompt names with their version counts
     query = (
         select(
             PromptVersion.name,
@@ -109,7 +107,7 @@ async def create_prompt(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Create or update a prompt version."""
-    content_hash = hashlib.sha256(body.template.encode()).hexdigest()[:16]
+    content_hash = hashlib.sha256(body.template.encode()).hexdigest()[:32]
 
     # Check if this exact version already exists
     existing = await db.execute(
@@ -118,8 +116,9 @@ async def create_prompt(
             PromptVersion.content_hash == content_hash,
         )
     )
-    if existing.scalar_one_or_none():
-        return {"status": "unchanged", "id": ""}
+    existing_record = existing.scalar_one_or_none()
+    if existing_record:
+        return {"status": "unchanged", "id": existing_record.id}
 
     pv = PromptVersion(
         name=body.name,
@@ -128,5 +127,5 @@ async def create_prompt(
         content_hash=content_hash,
     )
     db.add(pv)
-    await db.commit()
+    await db.flush()
     return {"status": "created", "id": pv.id}

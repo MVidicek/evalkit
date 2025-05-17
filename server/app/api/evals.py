@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -109,7 +109,6 @@ async def submit_eval(
             )
         )
 
-    await db.commit()
     return {"id": run.id}
 
 
