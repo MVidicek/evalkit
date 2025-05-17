@@ -16,17 +16,17 @@ def _utcnow() -> datetime:
 
 
 def _gen_id() -> str:
-    return uuid.uuid4().hex[:12]
+    return uuid.uuid4().hex[:16]
 
 
 class EvalRun(Base):
     __tablename__ = "eval_runs"
 
-    id: Mapped[str] = mapped_column(String(12), primary_key=True, default=_gen_id)
+    id: Mapped[str] = mapped_column(String(16), primary_key=True, default=_gen_id)
     prompt_name: Mapped[str] = mapped_column(String(255), index=True)
     prompt_version: Mapped[str] = mapped_column(String(50))
-    models: Mapped[dict] = mapped_column(JSON, default=list)
-    scorer_names: Mapped[dict] = mapped_column(JSON, default=list)
+    models: Mapped[list] = mapped_column(JSON, default=list)
+    scorer_names: Mapped[list] = mapped_column(JSON, default=list)
     avg_score: Mapped[float] = mapped_column(Float, default=0.0)
     min_score: Mapped[float] = mapped_column(Float, default=0.0)
     max_score: Mapped[float] = mapped_column(Float, default=0.0)
@@ -46,7 +46,7 @@ class EvalExample(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     run_id: Mapped[str] = mapped_column(
-        String(12), ForeignKey("eval_runs.id", ondelete="CASCADE"), index=True
+        String(16), ForeignKey("eval_runs.id", ondelete="CASCADE"), index=True
     )
     input: Mapped[dict] = mapped_column(JSON, default=dict)
     expected: Mapped[str | None] = mapped_column(Text, nullable=True)
