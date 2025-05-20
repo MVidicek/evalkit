@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from typing import Any
 
 from evalkit.results import ScorerResult
 from evalkit.scorers.base import Scorer
 
+logger = logging.getLogger(__name__)
+
 
 def _cosine_similarity(a: list[float], b: list[float]) -> float:
     """Compute cosine similarity between two vectors without numpy."""
+    if len(a) != len(b):
+        raise ValueError(f"Vector length mismatch: {len(a)} vs {len(b)}")
     dot = sum(x * y for x, y in zip(a, b))
     norm_a = math.sqrt(sum(x * x for x in a))
     norm_b = math.sqrt(sum(x * x for x in b))
@@ -57,10 +62,15 @@ class SimilarityScorer(Scorer):
                     resp = await client.embeddings.create(input=texts, model=self.model)
                     return [item.embedding for item in resp.data]
 
+                self._embed_fn = _openai_embed
                 return await _openai_embed(texts)
-            except (ImportError, Exception):
+            except ImportError:
                 if self.backend == "openai":
                     raise
+            except Exception as exc:
+                if self.backend == "openai":
+                    raise
+                logger.debug("OpenAI embeddings unavailable, trying fallback: %s", exc)
 
         # Try sentence-transformers
         if self.backend in ("auto", "local"):
@@ -75,9 +85,13 @@ class SimilarityScorer(Scorer):
 
                 self._embed_fn = _local_embed
                 return _local_embed(texts)
-            except (ImportError, Exception):
+            except ImportError:
                 if self.backend == "local":
                     raise
+            except Exception as exc:
+                if self.backend == "local":
+                    raise
+                logger.debug("Local embeddings unavailable, using fallback: %s", exc)
 
         # Fallback: simple word-overlap embedding (bag of words)
         return self._bow_embeddings(texts)

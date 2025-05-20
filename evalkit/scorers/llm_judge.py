@@ -87,11 +87,12 @@ class LLMJudgeScorer(Scorer):
 
     def _parse_response(self, text: str) -> ScorerResult:
         """Parse the judge's JSON response into a ScorerResult."""
-        # Try to extract JSON from the response
-        json_match = re.search(r"\{[^}]+\}", text)
-        if json_match:
+        # Try to extract JSON from the response — handle multiline and nested braces
+        start = text.find("{")
+        end = text.rfind("}")
+        if start != -1 and end > start:
             try:
-                data = json.loads(json_match.group())
+                data = json.loads(text[start : end + 1])
                 raw_score = float(data.get("score", 0))
                 # Normalize 1-5 scale to 0-1
                 normalized = max(0.0, min(1.0, (raw_score - 1) / 4))
