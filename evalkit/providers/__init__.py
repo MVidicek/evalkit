@@ -27,15 +27,15 @@ for _m in (
 def resolve_provider(model: str) -> Provider:
     """Create a provider instance for the given model name.
 
-    Looks up the model in the known mapping. If not found, tries Ollama
-    as a fallback (for local models).
+    Looks up the model in the known mapping. If not found, tries prefix-based
+    matching. Falls back to Ollama for unknown models (assumed local).
     """
     provider_cls = MODEL_PROVIDERS.get(model)
     if provider_cls is not None:
         return provider_cls()
 
-    # Check for prefix-based matching
-    if model.startswith("gpt-") or model.startswith("o1") or model.startswith("o3"):
+    # Prefix-based matching
+    if model.startswith("gpt-") or model.startswith("o1-") or model.startswith("o3-"):
         return OpenAIProvider()
     if model.startswith("claude-"):
         return AnthropicProvider()

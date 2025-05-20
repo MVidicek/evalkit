@@ -24,6 +24,14 @@ class OllamaProvider(Provider):
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.default_model = default_model
+        self._client = None
+
+    async def _get_client(self):
+        """Lazily create and reuse the HTTP client."""
+        if self._client is None:
+            import httpx
+            self._client = httpx.AsyncClient(timeout=120.0)
+        return self._client
 
     async def complete(
         self,
@@ -31,8 +39,6 @@ class OllamaProvider(Provider):
         model: str | None = None,
         **kwargs,
     ) -> ProviderResponse:
-        import httpx
-
         model = model or self.default_model
         url = f"{self.base_url}/api/chat"
 
@@ -44,9 +50,9 @@ class OllamaProvider(Provider):
         }
 
         start = time.perf_counter()
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            response = await client.post(url, json=payload)
-            response.raise_for_status()
+        client = await self._get_client()
+        response = await client.post(url, json=payload)
+        response.raise_for_status()
         latency_ms = (time.perf_counter() - start) * 1000
 
         data = response.json()
