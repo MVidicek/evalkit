@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import click
@@ -118,7 +119,7 @@ def compare(run1: str, run2: str, threshold: float) -> None:
 
 
 @cli.command()
-@click.option("--host", default="0.0.0.0", help="Server host")
+@click.option("--host", default="127.0.0.1", help="Server host")
 @click.option("--port", default=8000, help="Server port")
 def server(host: str, port: int) -> None:
     """Start the EvalKit dashboard server."""
@@ -187,15 +188,29 @@ def _load_result(path: str) -> EvalResult:
                 outputs=ex_data.get("outputs", {}),
                 scores=scores,
                 latencies_ms=ex_data.get("latencies_ms", {}),
+                cost=ex_data.get("cost", 0.0),
             )
         )
 
-    return EvalResult(
-        prompt_name=data.get("prompt_name", "unknown"),
-        prompt_version=data.get("prompt_version", "0.0"),
-        models=data.get("models", []),
-        scorer_names=data.get("scorer_names", []),
-        examples=examples,
-        duration_ms=data.get("duration_ms", 0),
-        total_cost=data.get("total_cost", 0),
-    )
+    # Parse created_at if present
+    created_at = None
+    if "created_at" in data:
+        try:
+            created_at = datetime.fromisoformat(data["created_at"])
+        except (ValueError, TypeError):
+            pass
+
+    kwargs: dict = {
+        "prompt_name": data.get("prompt_name", "unknown"),
+        "prompt_version": data.get("prompt_version", "0.0"),
+        "models": data.get("models", []),
+        "scorer_names": data.get("scorer_names", []),
+        "examples": examples,
+        "duration_ms": data.get("duration_ms", 0),
+        "total_cost": data.get("total_cost", 0),
+        "run_id": data.get("run_id", ""),
+    }
+    if created_at is not None:
+        kwargs["created_at"] = created_at
+
+    return EvalResult(**kwargs)
