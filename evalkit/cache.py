@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import tempfile
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -80,7 +82,18 @@ class FileCache(Cache):
             "created_at": time.time(),
             "expires_at": (time.time() + ttl) if ttl else None,
         }
-        path.write_text(json.dumps(data, default=str), encoding="utf-8")
+        # Atomic write: write to temp file then rename to avoid partial reads
+        fd, tmp_path = tempfile.mkstemp(dir=self._dir, suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f, default=str)
+            os.replace(tmp_path, path)
+        except BaseException:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
 
     def invalidate(self, key: str) -> bool:
         path = self._path(key)
@@ -159,9 +172,16 @@ class RedisCache(Cache):
         return bool(self._client.delete(self._make_redis_key(key)))
 
     def stats(self) -> dict[str, int]:
-        keys = self._client.keys(f"{self._prefix}*")
+        # Use SCAN instead of KEYS to avoid blocking Redis
+        count = 0
+        cursor = 0
+        while True:
+            cursor, keys = self._client.scan(cursor, match=f"{self._prefix}*", count=100)
+            count += len(keys)
+            if cursor == 0:
+                break
         return {
             "hits": self._hits,
             "misses": self._misses,
-            "entries": len(keys),
+            "entries": count,
         }
