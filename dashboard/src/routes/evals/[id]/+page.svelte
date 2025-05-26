@@ -6,7 +6,6 @@
 	import Badge from '$lib/components/Badge.svelte';
 	import EvalGrid from '$lib/components/EvalGrid.svelte';
 	import ModelComparison from '$lib/components/ModelComparison.svelte';
-	import ScoreChart from '$lib/components/ScoreChart.svelte';
 	import type { EvalDetail, ExampleDetail } from '$lib/types';
 
 	let eval_: EvalDetail | null = null;
@@ -112,7 +111,6 @@
 			<EvalGrid
 				examples={eval_.examples}
 				models={eval_.models}
-				scorerNames={eval_.scorer_names}
 				on:select={handleExampleSelect}
 			/>
 		</div>
