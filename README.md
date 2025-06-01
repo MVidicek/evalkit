@@ -3,19 +3,23 @@
 **Test your prompts like you test your code.** Regression testing for LLM applications.
 
 ```python
+import asyncio
 from evalkit import prompt, Dataset, evaluate
 
 @prompt(name="sentiment", version="1.0")
 def classify(text: str) -> str:
     return f"Classify as positive/negative/neutral: {text}"
 
-result = await evaluate(
-    prompt=classify,
-    dataset=Dataset.from_csv("test_data.csv"),
-    scorers=["exact_match"],
-    models=["gpt-4o", "claude-sonnet-4-20250514"],
-)
-assert result.avg_score > 0.85
+async def main():
+    result = await evaluate(
+        prompt=classify,
+        dataset=Dataset.from_csv("test_data.csv"),
+        scorers=["exact_match"],
+        models=["gpt-4o", "claude-sonnet-4-20250514"],
+    )
+    assert result.avg_score > 0.85
+
+asyncio.run(main())
 ```
 
 ## Why EvalKit?
@@ -71,15 +75,19 @@ text,expected
 ### 3. Run an evaluation
 
 ```python
+import asyncio
 from evalkit import Dataset, evaluate
 
-result = await evaluate(
-    prompt=classify_sentiment,
-    dataset=Dataset.from_csv("data.csv"),
-    scorers=["exact_match"],
-    models=["gpt-4o"],
-)
-print(result.summary())
+async def main():
+    result = await evaluate(
+        prompt=classify_sentiment,
+        dataset=Dataset.from_csv("data.csv"),
+        scorers=["exact_match"],
+        models=["gpt-4o"],
+    )
+    print(result.summary())
+
+asyncio.run(main())
 ```
 
 ### 4. View results
@@ -219,6 +227,21 @@ evalkit compare run1.json run2.json --threshold 0.05
 
 # Start dashboard server
 evalkit server --port 8000
+```
+
+### YAML Config Format
+
+```yaml
+name: sentiment-eval
+prompt: "Classify the sentiment of: {text}"
+dataset: ./data.csv
+models:
+  - gpt-4o
+  - gpt-4o-mini
+scorers:
+  - exact_match
+  - llm_judge
+version: "1.0"
 ```
 
 ## Multi-Model Comparison
